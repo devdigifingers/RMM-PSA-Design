@@ -45,6 +45,16 @@ systemctl stop clamav-freshclam 2>/dev/null || true
 freshclam || true
 systemctl enable --now clamav-daemon clamav-freshclam || true
 
+echo "== Let's Encrypt (needs A record for mx1 + UFW 80)"
+if [ ! -f "/etc/letsencrypt/live/${MAIL_FQDN}/fullchain.pem" ]; then
+  certbot certonly --standalone -d "${MAIL_FQDN}" --non-interactive --agree-tos \
+    --register-unsafely-without-email --preferred-challenges http
+fi
+postconf -e "smtpd_tls_cert_file = /etc/letsencrypt/live/${MAIL_FQDN}/fullchain.pem"
+postconf -e "smtpd_tls_key_file = /etc/letsencrypt/live/${MAIL_FQDN}/privkey.pem"
+postconf -e "smtpd_tls_security_level = may"
+systemctl reload postfix
+
 echo "== versions"
 postconf mail_version
 opendmarc -V 2>&1 | head -1 || true

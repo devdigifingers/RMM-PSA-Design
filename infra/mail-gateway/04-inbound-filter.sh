@@ -67,10 +67,24 @@ chmod 660 /run/opendmarc/opendmarc.sock
 chown opendmarc:postfix /run/opendmarc/opendmarc.sock
 
 echo "== postfix milters"
-# smtp/inet is not chrooted on this host — use absolute unix paths.
+# Ubuntu 24.04 Postfix defaults smtp/inet to chroot=y, which breaks absolute
+# milter paths. Force chroot off (same as Ubuntu 26) and use absolute sockets.
+postconf -F "smtp/inet/chroot=n"
+# Prefer sockets under /var/spool/postfix so both layouts work.
+mkdir -p /var/spool/postfix/opendmarc
+chown opendmarc:opendmarc /var/spool/postfix/opendmarc
+if grep -q '^Socket ' /etc/opendmarc.conf; then
+  sed -i 's|^Socket .*|Socket local:/var/spool/postfix/opendmarc/opendmarc.sock|' /etc/opendmarc.conf
+else
+  echo 'Socket local:/var/spool/postfix/opendmarc/opendmarc.sock' >> /etc/opendmarc.conf
+fi
+systemctl restart opendmarc
+sleep 1
+chmod 660 /var/spool/postfix/opendmarc/opendmarc.sock
+chown opendmarc:postfix /var/spool/postfix/opendmarc/opendmarc.sock
 postconf -e "milter_default_action = accept"
 postconf -e "milter_protocol = 6"
-postconf -e "smtpd_milters = unix:${SPAM_SOCK} unix:/run/opendmarc/opendmarc.sock"
+postconf -e "smtpd_milters = unix:${SPAM_SOCK} unix:/var/spool/postfix/opendmarc/opendmarc.sock"
 postconf -e "non_smtpd_milters ="
 postfix check
 systemctl restart postfix

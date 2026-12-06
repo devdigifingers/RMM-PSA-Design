@@ -12,6 +12,8 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
 
 DOMAIN="${DOMAIN:-digitalfingers.co.za}"
+# Comma-separated relay destinations (pilot subdomain + apex). Override with RELAY_DOMAINS=...
+RELAY_DOMAINS="${RELAY_DOMAINS:-${DOMAIN}, pilot.${DOMAIN}}"
 UPSTREAM="${UPSTREAM:-mail.digitalfingers.co.za}"
 CREDS=/root/.relay-creds
 
@@ -36,10 +38,11 @@ postmap /etc/postfix/relay_sasl
 chown root:postfix /etc/postfix/relay_sasl.db
 chmod 640 /etc/postfix/relay_sasl.db
 postconf -e "inet_interfaces = all"
-postconf -e "relay_domains = ${DOMAIN}"
+postconf -e "relay_domains = ${RELAY_DOMAINS}"
+postconf -e "defer_transports ="
 postfix check
 systemctl restart postfix
 sleep 2
 ss -tlnp | grep :25
-echo "Gateway accepts mail for ${DOMAIN} on port 25 and relays via ${UPSTREAM}:587."
-echo "Do not add the MX record until the test below passes."
+echo "Gateway accepts mail for ${RELAY_DOMAINS} on port 25 and relays via ${UPSTREAM}:587."
+echo "Do not change production MX until the pilot Gmail test passes."

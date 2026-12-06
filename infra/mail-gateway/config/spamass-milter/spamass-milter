@@ -1,0 +1,3 @@
+# /etc/default/spamass-milter
+# -m body updates; -r 15 reject only extreme scores (pilot: prefer headers)
+OPTIONS="-u spamass-milter -m -r 15"

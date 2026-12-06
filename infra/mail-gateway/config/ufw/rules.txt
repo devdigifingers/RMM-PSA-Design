@@ -1,0 +1,7 @@
+# Expected UFW after 01-baseline.sh
+# Default: deny incoming, allow outgoing
+#
+# 22/tcp   ALLOW IN  Anywhere  # ssh
+# 25/tcp   ALLOW IN  Anywhere  # smtp inbound
+# 80/tcp   ALLOW IN  Anywhere  # certificate validation (HTTP-01)
+# (+ same for IPv6)

@@ -15,9 +15,12 @@ On a fresh Contabo Ubuntu 24.04 box, as root:
 3. **`02-mailstack.sh`** — Postfix, OpenDMARC, OpenDKIM, SpamAssassin/`spamd`, ClamAV, Let’s Encrypt for `mx1…` (needs A record + port 80).
 4. **Secrets (manual)** — create `/root/.relay-creds` (see below). Never commit this file.
 5. **`03-pilot-relay.sh`** — accept mail for the pilot domain(s) on port 25; relay via authenticated submission to the current mail host.
-6. **`04-inbound-filter.sh`** — SpamAssassin milter + OpenDMARC milter (spam + DMARC headers on inbound).
+6. **`04-inbound-filter.sh`** — SpamAssassin milter + OpenDMARC milter (baseline spam + DMARC headers).
+7. **`05-mf0-hardening.sh`** — SPF (`postfix-policyd-spf-python` → Authentication-Results), OpenDKIM **verify-only**, ClamAV milter, milter order DKIM→ClamAV→SpamAssassin→OpenDMARC, `relay_recipient_maps` (unknown RCPT rejected at SMTP, no bounce).
 
-Then prove inbound from outside with a **test subdomain** MX at `mx1`, a real Gmail message, and check `Authentication-Results` + `X-Spam-*` before any production MX change.
+Then prove inbound from outside with a **test subdomain** MX at `mx1`, a real Gmail message showing `Authentication-Results` with `spf=pass`, `dkim=pass`, `dmarc=pass`, plus EICAR reject / GTUBE spam / open-relay refuse — before any production MX change.
+
+**Recipient allow-list:** edit `/etc/postfix/relay_recipients` (or set `RELAY_RECIPIENTS` when running `05`) and `postmap` — required because the upstream host may be catch-all (so SMTP address-verify alone cannot reject unknowns).
 
 ## Secrets (not in this repo)
 
